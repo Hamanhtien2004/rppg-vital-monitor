@@ -1,0 +1,39 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "▶ Chạy Đo Nhịp Tim & SpO2 (Camera Python)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/Heart_Rate_SpO2_Monitor/main.py",
+            "python": "${workspaceFolder}/Heart_Rate_SpO2_Monitor/.venv/Scripts/python.exe",
+            "cwd": "${workspaceFolder}/Heart_Rate_SpO2_Monitor",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "env": {
+                "OPENBLAS_NUM_THREADS": "1",
+                "OMP_NUM_THREADS": "1"
+            }
+        },
+        {
+            "name": "🌐 Chạy Web App (Trình duyệt http://localhost:5173)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/preview_webapp.py",
+            "python": "${workspaceFolder}/Heart_Rate_SpO2_Monitor/.venv/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "🚀 Xuất bản lên Tên miền GitHub Pages",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/deploy_github.py",
+            "python": "${workspaceFolder}/Heart_Rate_SpO2_Monitor/.venv/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}

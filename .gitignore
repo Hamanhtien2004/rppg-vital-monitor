@@ -1,0 +1,20 @@
+# Python virtual environments & caches
+Heart_Rate_SpO2_Monitor/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest_tmp/
+
+# Large Dlib binary weight (auto-downloaded via download_model.py; local file stays intact)
+Heart_Rate_SpO2_Monitor/models/shape_predictor_68_face_landmarks.dat
+Heart_Rate_SpO2_Monitor/models/*.bz2
+
+# Node dependencies (production static bundle in docs/ IS tracked for GitHub Pages)
+web/node_modules/
+
+# Local conference media recordings & local graph cache
+*.mp4
+1796990575*.jpg
+graphify-out/
+Heart_Rate_SpO2_Monitor/history/*.csv

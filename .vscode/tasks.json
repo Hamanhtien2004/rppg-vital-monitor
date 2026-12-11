@@ -1,0 +1,30 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "▶ Chạy Đo Nhịp Tim & SpO2",
+            "type": "process",
+            "command": "${workspaceFolder}/Heart_Rate_SpO2_Monitor/.venv/Scripts/python.exe",
+            "args": [
+                "${workspaceFolder}/Heart_Rate_SpO2_Monitor/main.py"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/Heart_Rate_SpO2_Monitor",
+                "env": {
+                    "OPENBLAS_NUM_THREADS": "1",
+                    "OMP_NUM_THREADS": "1"
+                }
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "focus": false
+            },
+            "problemMatcher": []
+        }
+    ]
+}

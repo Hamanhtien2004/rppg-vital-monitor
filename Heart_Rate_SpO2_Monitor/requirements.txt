@@ -1,0 +1,6 @@
+opencv-python==4.8.1.78
+numpy==1.23.5
+scipy==1.10.1
+imutils==0.5.4
+dlib-bin>=19.24.0
+pytest>=8.0.0

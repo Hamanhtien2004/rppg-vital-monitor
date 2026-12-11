@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>rPPG Vital Monitor — Đo Nhịp Tim (BPM) & Nồng Độ Oxy (SpO2) Qua Camera</title>
+    <script type="module" crossorigin src="./assets/index-DlbFTerK.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-tf3BouDv.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <div>
+          <h1>Hệ Thống Đo Nhịp Tim (BPM) &amp; SpO2 Không Tiếp Xúc</h1>
+          <p class="subtitle">rPPG POS + Butterworth + FFT 4096 &bull; Quang phổ Red/Blue Ratio-of-Ratios &bull; Xử lý 100% tại trình duyệt</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a
+          class="btn btn-outline"
+          href="./Bao_Cao_Cong_Nghe_Su_Dung_rPPG_BPM_SpO2.docx"
+          download="Bao_Cao_Cong_Nghe_Su_Dung_rPPG_BPM_SpO2.docx"
+        >
+          Xuất Báo Cáo Công Nghệ (.docx)
+        </a>
+        <button id="btn-toggle-cam" type="button" class="btn btn-primary">
+          Bắt đầu đo Camera
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT COLUMN: Live Camera, Vital Readouts & POS Waveform -->
+      <section class="monitor-pane" aria-label="Màn hình đo trực tiếp">
+        <div class="vitals-strip" aria-live="polite">
+          <article class="vital-card vital-bpm">
+            <div class="vital-header">
+              <span class="vital-label">NHỊP TIM (POS + FFT)</span>
+              <span class="vital-unit">BPM</span>
+            </div>
+            <div id="val-bpm" class="vital-value">--.-</div>
+            <div id="sub-bpm" class="vital-meta">Dải chuẩn: 60 – 100 nhịp/phút</div>
+          </article>
+
+          <article class="vital-card vital-spo2">
+            <div class="vital-header">
+              <span class="vital-label">NỒNG ĐỘ OXY MÁU (RoR)</span>
+              <span class="vital-unit">% SpO2</span>
+            </div>
+            <div id="val-spo2" class="vital-value">--.-%</div>
+            <div id="sub-spo2" class="vital-meta">Dải tham khảo: 95.0% – 99.9%</div>
+          </article>
+
+          <article class="vital-card vital-quality">
+            <div class="vital-header">
+              <span class="vital-label">QUANG HỌC &amp; TÍN HIỆU</span>
+              <span id="badge-awb" class="status-pill">AWB: CHỜ</span>
+            </div>
+            <div id="val-quality" class="vital-quality-val">Chưa bật Camera</div>
+            <div class="progress-track" aria-label="Tiến độ bộ đệm 10 giây">
+              <div id="buffer-bar" class="progress-fill"></div>
+            </div>
+            <div id="sub-telemetry" class="vital-meta">Độ sáng Y: -- | SNR: -- | FPS: --</div>
+          </article>
+        </div>
+
+        <div class="video-stage">
+          <video id="webcam-video" autoplay playsinline muted></video>
+          <canvas id="overlay-canvas"></canvas>
+          <div id="stage-placeholder" class="stage-placeholder">
+            <p class="placeholder-title">Camera chưa kích hoạt</p>
+            <p class="placeholder-desc">
+              Bấm <strong>“Bắt đầu đo Camera”</strong>, ngồi dưới ánh sáng trắng đủ sáng (tránh đèn ngủ vàng) và giữ yên khuôn mặt khoảng 10 giây. Toàn bộ video được xử lý trực tiếp trên máy của bạn, không tải lên máy chủ.
+            </p>
+          </div>
+          <div id="status-banner" class="status-banner hidden" role="status"></div>
+        </div>
+
+        <div class="waveform-box">
+          <div class="waveform-header">
+            <span>Sóng mạch quang học thời gian thực — POS Bandpass (0.75 – 3.0 Hz)</span>
+            <span id="ror-readout">RoR (Red/Blue): --</span>
+          </div>
+          <canvas id="waveform-canvas" width="760" height="104"></canvas>
+        </div>
+
+        <footer class="regulatory-bar">
+          <strong>Cảnh báo y tế (Wellness / Screening Only):</strong> Phép đo SpO2 bằng camera ánh sáng khả kiến RGB phục vụ theo dõi sức khỏe tham khảo, không thay thế thiết bị Pulse Oximeter hồng ngoại y tế chuyên dụng.
+        </footer>
+      </section>
+
+      <!-- RIGHT COLUMN: Side-by-Side Measurement History Tab, Tech Report Tab & Calibration Tab -->
+      <aside class="side-pane" aria-label="Bảng Lịch sử đo và Báo cáo công nghệ">
+        <div class="tablist" role="tablist" aria-label="Chức năng mở rộng">
+          <button
+            id="tab-btn-history"
+            role="tab"
+            type="button"
+            class="tab-btn active"
+            aria-selected="true"
+            aria-controls="panel-history"
+            tabindex="0"
+          >
+            Lịch sử đo
+            <span id="history-count-badge" class="count-badge">0</span>
+          </button>
+          <button
+            id="tab-btn-report"
+            role="tab"
+            type="button"
+            class="tab-btn"
+            aria-selected="false"
+            aria-controls="panel-report"
+            tabindex="-1"
+          >
+            Báo cáo công nghệ
+          </button>
+          <button
+            id="tab-btn-settings"
+            role="tab"
+            type="button"
+            class="tab-btn"
+            aria-selected="false"
+            aria-controls="panel-settings"
+            tabindex="-1"
+          >
+            Hiệu chuẩn
+          </button>
+        </div>
+
+        <!-- TAB PANEL 1: MEASUREMENT HISTORY -->
+        <section id="panel-history" role="tabpanel" aria-labelledby="tab-btn-history" class="tab-panel">
+          <div class="summary-grid">
+            <div class="summary-cell">
+              <span class="summary-label">Số lần đo</span>
+              <strong id="sum-count">0</strong>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-label">TB Nhịp tim</span>
+              <strong id="sum-bpm">-- BPM</strong>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-label">TB SpO2</span>
+              <strong id="sum-spo2">-- %</strong>
+            </div>
+          </div>
+
+          <div class="history-toolbar">
+            <button id="btn-save-now" type="button" class="btn btn-sm btn-emerald" disabled>
+              + Lưu kết quả hiện tại
+            </button>
+            <button id="btn-export-csv" type="button" class="btn btn-sm btn-outline">
+              Tải CSV
+            </button>
+            <button id="btn-clear-history" type="button" class="btn btn-sm btn-danger-ghost">
+              Xóa tất cả
+            </button>
+          </div>
+
+          <p class="auto-log-hint">
+            Hệ thống tự động ghi nhận vào lịch sử mỗi 5 giây khi tín hiệu đạt chuẩn SNR, hoặc bấm <em>“+ Lưu kết quả hiện tại”</em> để chốt mẫu thủ công.
+          </p>
+
+          <div class="table-scroll">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Thời gian</th>
+                  <th>BPM</th>
+                  <th>SpO2</th>
+                  <th>Y / Chế độ</th>
+                  <th><span class="sr-only">Xóa</span></th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+            <div id="history-empty" class="empty-state">
+              Chưa có bản ghi đo nào. Hãy bật Camera và giữ yên khuôn mặt 10 giây để bắt đầu lưu lịch sử đo.
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB PANEL 2: TECHNOLOGY REPORT -->
+        <section id="panel-report" role="tabpanel" aria-labelledby="tab-btn-report" class="tab-panel hidden">
+          <div class="report-actions-card">
+            <h2>Tài Liệu Báo Cáo Công Nghệ</h2>
+            <p>Tải xuống báo cáo kỹ thuật đầy đủ trình bày cơ sở quang phổ học, kiến trúc xử lý kép POS + Ratio-of-Ratios và danh mục công nghệ sử dụng:</p>
+            <div class="download-row">
+              <a
+                class="btn btn-emerald"
+                href="./Bao_Cao_Cong_Nghe_Su_Dung_rPPG_BPM_SpO2.docx"
+                download="Bao_Cao_Cong_Nghe_Su_Dung_rPPG_BPM_SpO2.docx"
+              >
+                Tải bản Word (.docx)
+              </a>
+              <a
+                class="btn btn-outline"
+                href="./Bao_Cao_Cong_Nghe_Su_Dung_rPPG_BPM_SpO2.md"
+                download="Bao_Cao_Cong_Nghe_Su_Dung_rPPG_BPM_SpO2.md"
+              >
+                Tải bản Markdown (.md)
+              </a>
+            </div>
+          </div>
+
+          <div class="tech-spec-list">
+            <div class="tech-item">
+              <h3>1. Nhận diện 68/478 Điểm mốc &amp; ROI Da sạch</h3>
+              <p>Sử dụng <strong>MediaPipe Face Landmarker (WebAssembly/GPU)</strong> trên Web và <strong>Dlib 68 Landmarks (0.5x HOG)</strong> trên Python để tách 3 đa giác da sạch (Trán &amp; 2 Gò má), khử điểm lóa trắng &ge; 252.</p>
+            </div>
+            <div class="tech-item">
+              <h3>2. Nhánh Nhịp tim (POS + Butterworth + FFT 4096)</h3>
+              <p>Nội suy đồng nhất 30.0 Hz &rarr; Chiếu trực giao tông da POS &rarr; Lọc thông dải Butterworth bậc 4 hai chiều (0.75–3.0 Hz) &rarr; Cửa sổ Hamming &rarr; FFT 4096 điểm &amp; kiểm định SNR búp sóng chính (&ge; 0.42).</p>
+            </div>
+            <div class="tech-item">
+              <h3>3. Nhánh Oxy máu SpO2 (Red/Blue Ratio-of-Ratios)</h3>
+              <p>Lọc thông thấp 0.5 Hz tách nền DC và thông dải 0.75–3.0 Hz tính RMS(AC) trên kênh Red &amp; Blue. Quy đổi <code>SpO2 = A - B &times; RoR</code> kèm khóa cân bằng trắng AWB và kẹp sinh lý [90.0%, 99.9%].</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB PANEL 3: CALIBRATION & CAMERA SETTINGS -->
+        <section id="panel-settings" role="tabpanel" aria-labelledby="tab-btn-settings" class="tab-panel hidden">
+          <form id="settings-form" class="settings-form">
+            <div class="field-group">
+              <label for="select-camera">Thiết bị Camera</label>
+              <select id="select-camera">
+                <option value="">Camera mặc định (Trước)</option>
+              </select>
+            </div>
+
+            <div class="field-row">
+              <div class="field-group">
+                <label for="input-calib-a">Hệ số A (SpO2 = A - B&times;RoR)</label>
+                <input id="input-calib-a" type="number" step="0.1" min="95" max="110" value="100.0" />
+              </div>
+              <div class="field-group">
+                <label for="input-calib-b">Hệ số B (Độ dốc RoR)</label>
+                <input id="input-calib-b" type="number" step="0.1" min="1.0" max="20.0" value="5.5" />
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field-group">
+                <label for="input-min-lum">Độ sáng kênh Y tối thiểu</label>
+                <input id="input-min-lum" type="number" step="5" min="30" max="150" value="80" />
+              </div>
+              <div class="field-group">
+                <label for="input-max-lum">Độ sáng kênh Y tối đa</label>
+                <input id="input-max-lum" type="number" step="5" min="160" max="250" value="220" />
+              </div>
+            </div>
+
+            <div class="checkbox-group">
+              <label class="check-label">
+                <input id="chk-landmarks" type="checkbox" checked />
+                <span>Hiển thị 68 điểm mốc đỏ đánh số (0..67)</span>
+              </label>
+              <label class="check-label">
+                <input id="chk-roi" type="checkbox" checked />
+                <span>Hiển thị đa giác vùng da ROI (Trán &amp; 2 Gò má)</span>
+              </label>
+            </div>
+
+            <button id="btn-reset-calib" type="button" class="btn btn-sm btn-outline">
+              Khôi phục thông số chuẩn (A=100.0, B=5.5)
+            </button>
+          </form>
+        </section>
+      </aside>
+    </main>
+
+  </body>
+</html>
