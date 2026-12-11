@@ -112,7 +112,17 @@ def main() -> int:
     else:
         subprocess.run(["git", "remote", "add", "origin", remote_url], check=True)
 
-    print(f"[INFO] Đang đẩy mã nguồn lên {remote_url} ...")
+    # Auto-stage and commit any working tree updates before pushing
+    status_out = subprocess.run(["git", "status", "--porcelain"], text=True, capture_output=True).stdout.strip()
+    if status_out:
+        print("[INFO] Phát hiện thay đổi mới trong thư mục dự án — đang đóng gói commit mới nhất ...")
+        subprocess.run(["git", "add", "-A"], check=True)
+        subprocess.run(
+            ["git", "commit", "-m", "chore: sync latest rPPG BPM & SpO2 app updates to GitHub Pages"],
+            check=True,
+        )
+
+    print(f"[INFO] Đang đẩy mã nguồn mới nhất lên {remote_url} ...")
     subprocess.run(["git", "push", "-u", "origin", "main"], check=True)
 
     # Enable GitHub Pages from main:/docs (works immediately even without waiting for Actions permissions)
@@ -137,6 +147,8 @@ def main() -> int:
     live_url = pages_info.get("html_url") or (
         f"https://{custom_cname}/{repo_name}/" if custom_cname else f"https://{owner.lower()}.github.io/{repo_name}/"
     )
+    # Attach live GitHub Pages URL directly to repository About homepage
+    github_api("PATCH", f"/repos/{owner}/{repo_name}", token, {"homepage": live_url})
     print("\n============================================================")
     print(f"[SUCCESS] ĐÃ XUẤT BẢN ỨNG DỤNG LÊN TÊN MIỀN GITHUB CỦA BẠN!")
     print(f"  Repository : https://github.com/{owner}/{repo_name}")
